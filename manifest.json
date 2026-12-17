@@ -1,0 +1,17 @@
+{
+  "name": "Radiologi PDF Filler KKM",
+  "short_name": "Radiologi PWA",
+  "description": "Aplikasi PWA mengisi dan mengeksport Borang Permohonan Pemeriksaan Radiologi PER.SS-RA301 tanpa menyimpan data.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

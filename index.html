@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="description" content="Aplikasi PWA mengisi dan mengeksport Borang Permohonan Pemeriksaan Radiologi KKM PER.SS-RA301 (Pind1/2018) tanpa menyimpan data pesakit." />
+  <title>PDF Filler Radiologi KKM (PER.SS-RA301)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Pustaka PDF.js & pdf-lib dari CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <img src="icons/icon.svg" alt="Ikon Radiologi" class="header-icon" width="36" height="36" />
+        <div>
+          <h1>Radiologi PDF Filler</h1>
+          <p class="subtitle">Borang PER.SS-RA301 (Pind1/2018) • Mod Tanpa Simpanan Data</p>
+        </div>
+      </div>
+      <span class="privacy-badge" title="Tiada data disimpan di localStorage, sessionStorage atau IndexedDB">Privasi RAM Sahaja</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Panel Analisis Fail PDF Sumber -->
+    <section class="card no-print" id="upload-section">
+      <h2>1. Muat Naik &amp; Analisa Borang PDF (Pilihan)</h2>
+      <p class="hint">
+        Secara lalai, aplikasi menjana <strong>templat rasmi 2 muka surat PER.SS-RA301</strong> secara terbina dalam.
+        Anda juga boleh memuat naik fail PDF PER.SS-RA301 asal untuk menindih isian terus di atas fail tersebut.
+      </p>
+      <div class="upload-box">
+        <input type="file" id="pdfInput" accept="application/pdf" aria-label="Muat naik fail PDF borang PER.SS-RA301" />
+        <div id="analysisResult" class="analysis-status">
+          Mod Templat Terbina Dalam: PER.SS-RA301 (Pind1/2018) 2 muka surat sedia digunakan.
+        </div>
+      </div>
+    </section>
+
+    <!-- Notifikasi / Amaran Lampiran Dinamik -->
+    <div id="alertContainer" class="alert-stack no-print" aria-live="polite"></div>
+
+    <!-- Borang Utama -->
+    <form id="radiologyForm" autocomplete="off">
+      <section class="card print-section">
+        <div class="print-header only-print">
+          <h3>KEMENTERIAN KESIHATAN MALAYSIA</h3>
+          <h4>BORANG PERMOHONAN PEMERIKSAAN RADIOLOGI — PER.SS-RA301 (Pind1/2018)</h4>
+        </div>
+
+        <div class="form-group">
+          <label for="hospitalKlinik">Hospital / Klinik</label>
+          <input type="text" id="hospitalKlinik" name="hospitalKlinik" class="uppercase-input" placeholder="cth: HOSPITAL TELUK INTAN" />
+        </div>
+
+        <h2>Maklumat Pesakit</h2>
+        <div class="grid-2">
+          <div class="form-group full-width">
+            <label for="namaPenuh">1. Nama Penuh (Huruf Besar) *</label>
+            <input type="text" id="namaPenuh" name="namaPenuh" class="uppercase-input" required placeholder="NAMA PENUH PESAKIT" />
+          </div>
+
+          <div class="form-group">
+            <label for="noKp">2. No. Kad Pengenalan / Pasport *</label>
+            <input type="text" id="noKp" name="noKp" required placeholder="cth: 900101-08-1234" />
+            <small id="icHint" class="field-hint">Masukkan 12 digit MyKad untuk auto-isi Tarikh Lahir, Umur &amp; Jantina.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="tarikhLahir">4. Tarikh Lahir</label>
+            <input type="date" id="tarikhLahir" name="tarikhLahir" />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="alamat">3. Alamat Kediaman</label>
+            <textarea id="alamat" name="alamat" rows="2" placeholder="Alamat lengkap pesakit"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>5. Jantina</label>
+            <div class="radio-group">
+              <label><input type="radio" name="jantina" value="L" /> Lelaki (L)</label>
+              <label><input type="radio" name="jantina" value="P" /> Perempuan (P)</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="noTel">6. No. Telefon</label>
+            <input type="tel" id="noTel" name="noTel" placeholder="01X-XXXXXXX" />
+          </div>
+
+          <div class="form-group">
+            <label for="etnik">7. Etnik</label>
+            <input type="text" id="etnik" name="etnik" placeholder="cth: Melayu / Cina / India / Lain-lain" />
+          </div>
+
+          <div class="form-group">
+            <label for="umur">8. Umur (Tahun)</label>
+            <input type="number" id="umur" name="umur" min="0" max="130" placeholder="Tahun" />
+          </div>
+
+          <div class="form-group">
+            <label for="noDaftar">9. No. Daftar Pesakit</label>
+            <input type="text" id="noDaftar" name="noDaftar" />
+          </div>
+
+          <div class="form-group">
+            <label for="lokasi">10. Wad / Klinik / A&amp;E / RH</label>
+            <input type="text" id="lokasi" name="lokasi" placeholder="cth: Wad 2A / Green Zone" />
+          </div>
+
+          <div class="form-group">
+            <label for="disiplin">11. Disiplin</label>
+            <input type="text" id="disiplin" name="disiplin" placeholder="cth: Perubatan / Ortopedik" />
+          </div>
+
+          <div class="form-group">
+            <label for="lmp">12. LMP (Jika berkaitan)</label>
+            <input type="date" id="lmp" name="lmp" />
+          </div>
+
+          <div class="form-group">
+            <label>*13. Mengandung</label>
+            <div class="radio-group">
+              <label><input type="radio" name="mengandung" value="Ya" /> Ya</label>
+              <label><input type="radio" name="mengandung" value="Tidak" /> Tidak</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>15. Mobile</label>
+            <div class="radio-group">
+              <label><input type="radio" name="mobile" value="Ya" /> Ya</label>
+              <label><input type="radio" name="mobile" value="Tidak" /> Tidak</label>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="alahan">14. Asma / Alahan / Reaksi Media Kontras (Nyatakan)</label>
+            <input type="text" id="alahan" name="alahan" placeholder="Nyatakan jika ada atau tulis Tiada" />
+          </div>
+        </div>
+
+        <h3>16. Status Bayaran</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Warganegara</label>
+            <div class="radio-group">
+              <label><input type="radio" name="warganegara" value="Ya" /> Ya</label>
+              <label><input type="radio" name="warganegara" value="Tidak" /> Tidak</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Penjawat Awam</label>
+            <div class="radio-group">
+              <label><input type="radio" name="penjawatAwam" value="Ya" /> Ya</label>
+              <label><input type="radio" name="penjawatAwam" value="Tidak" /> Tidak</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>FPP (Full Paying Patient)</label>
+            <div class="radio-group">
+              <label><input type="radio" name="fpp" value="Ya" /> Ya</label>
+              <label><input type="radio" name="fpp" value="Tidak" /> Tidak</label>
+            </div>
+          </div>
+        </div>
+
+        <h3>17. Renal Function (Jika perlu kontras)</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="renalTarikh">Tarikh Ujian</label>
+            <input type="date" id="renalTarikh" name="renalTarikh" />
+          </div>
+          <div class="form-group">
+            <label for="creatinine">Creatinine</label>
+            <input type="text" id="creatinine" name="creatinine" placeholder="umol/L" />
+          </div>
+          <div class="form-group">
+            <label for="egfr">eGFR</label>
+            <input type="text" id="egfr" name="egfr" placeholder="mL/min/1.73m²" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card print-section">
+        <h2>18. Perkhidmatan &amp; Maklumat Klinikal</h2>
+        <div class="checkbox-grid" id="perkhidmatanGroup">
+          <label><input type="checkbox" name="perkhidmatan" value="X-Ray Am" /> X-Ray Am</label>
+          <label><input type="checkbox" name="perkhidmatan" value="CT" /> CT</label>
+          <label><input type="checkbox" name="perkhidmatan" value="MRI" /> MRI</label>
+          <label><input type="checkbox" name="perkhidmatan" value="US" /> US</label>
+          <label><input type="checkbox" name="perkhidmatan" value="Fluoro" /> Fluoro</label>
+          <label><input type="checkbox" name="perkhidmatan" value="Angio" /> Angio</label>
+          <label><input type="checkbox" name="perkhidmatan" value="IR" /> IR</label>
+          <label><input type="checkbox" name="perkhidmatan" value="MMG" /> *MMG</label>
+          <label><input type="checkbox" name="perkhidmatan" value="BMD" /> BMD</label>
+          <label><input type="checkbox" name="perkhidmatan" value="Media Imej" /> *Media Imej</label>
+          <label><input type="checkbox" name="perkhidmatan" value="Digitize Image" /> *Digitize Image</label>
+          <label><input type="checkbox" name="perkhidmatan" value="Pelaporan" /> *Pelaporan</label>
+        </div>
+
+        <div class="form-group">
+          <label for="bahagianPemeriksaan">Bahagian Pemeriksaan</label>
+          <input type="text" id="bahagianPemeriksaan" name="bahagianPemeriksaan" placeholder="cth: Chest PA / CT Brain Plain" />
+        </div>
+
+        <div class="form-group">
+          <label for="ringkasanKlinikal">Ringkasan Klinikal</label>
+          <textarea id="ringkasanKlinikal" name="ringkasanKlinikal" rows="3" placeholder="Sejarah ringkas &amp; sebab permohonan"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="pegawaiPemohon">Nama / Cop Pakar / Pegawai Perubatan</label>
+            <input type="text" id="pegawaiPemohon" name="pegawaiPemohon" placeholder="Untuk ruangan cop rasmi (tandatangan fizikal)" />
+          </div>
+          <div class="form-group">
+            <label for="tarikhMasaMohon">Tarikh / Masa Permohonan</label>
+            <input type="datetime-local" id="tarikhMasaMohon" name="tarikhMasaMohon" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Bahagian Kegunaan Pejabat & Laporan (Boleh Kembang) -->
+      <details class="card print-section">
+        <summary><strong>Kegunaan Pejabat &amp; Laporan Radiologi (19–22)</strong></summary>
+        <div class="grid-3 mt-1">
+          <div class="form-group">
+            <label for="waktuTerima">Waktu Terima</label>
+            <input type="time" id="waktuTerima" name="waktuTerima" />
+          </div>
+          <div class="form-group">
+            <label for="waktuSelesai">Waktu Selesai</label>
+            <input type="time" id="waktuSelesai" name="waktuSelesai" />
+          </div>
+          <div class="form-group">
+            <label for="juruXray">Juru X-Ray</label>
+            <input type="text" id="juruXray" name="juruXray" />
+          </div>
+          <div class="form-group">
+            <label for="tarikhPeriksa">Tarikh Pemeriksaan</label>
+            <input type="date" id="tarikhPeriksa" name="tarikhPeriksa" />
+          </div>
+          <div class="form-group">
+            <label for="noPemeriksaan">No. Pemeriksaan</label>
+            <input type="text" id="noPemeriksaan" name="noPemeriksaan" />
+          </div>
+        </div>
+
+        <h3>19. Paparan Imej &amp; 20. Faktor Dedahan</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="bilFilem">Bilangan Filem</label>
+            <input type="number" id="bilFilem" name="bilFilem" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="bilCd">Bilangan CD / DVD</label>
+            <input type="number" id="bilCd" name="bilCd" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="kvp">kVp</label>
+            <input type="text" id="kvp" name="kvp" />
+          </div>
+          <div class="form-group">
+            <label for="mas">mAs</label>
+            <input type="text" id="mas" name="mas" />
+          </div>
+          <div class="form-group">
+            <label for="dosRadiasi">Dos Radiasi</label>
+            <input type="text" id="dosRadiasi" name="dosRadiasi" />
+          </div>
+        </div>
+
+        <h3>21. Temujanji &amp; 22. Media Kontras</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="temujanjiTarikh">Tarikh Temujanji</label>
+            <input type="date" id="temujanjiTarikh" name="temujanjiTarikh" />
+          </div>
+          <div class="form-group">
+            <label for="temujanjiMasa">Masa Temujanji</label>
+            <input type="time" id="temujanjiMasa" name="temujanjiMasa" />
+          </div>
+          <div class="form-group">
+            <label for="jenamaKontras">Jenama Media Kontras</label>
+            <input type="text" id="jenamaKontras" name="jenamaKontras" />
+          </div>
+          <div class="form-group">
+            <label for="isipaduKontras">Isipadu Media Kontras (ml)</label>
+            <input type="number" id="isipaduKontras" name="isipaduKontras" min="0" />
+          </div>
+          <div class="form-group full-width">
+            <label for="komenPejabat">Komen</label>
+            <textarea id="komenPejabat" name="komenPejabat" rows="2"></textarea>
+          </div>
+        </div>
+
+        <h3>Laporan Radiologi (Muka Surat 2)</h3>
+        <div class="grid-2">
+          <div class="form-group full-width">
+            <label for="laporanRadiologi">Catatan Laporan</label>
+            <textarea id="laporanRadiologi" name="laporanRadiologi" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="pakarRadiologi">Pakar / Pegawai Perubatan Radiologi</label>
+            <input type="text" id="pakarRadiologi" name="pakarRadiologi" />
+          </div>
+          <div class="form-group">
+            <label for="tarikhLaporan">Tarikh Laporan</label>
+            <input type="date" id="tarikhLaporan" name="tarikhLaporan" />
+          </div>
+        </div>
+      </details>
+
+      <!-- Bar Tindakan Bawah -->
+      <div class="action-bar no-print">
+        <button type="button" id="btnReset" class="btn btn-danger">Reset Borang</button>
+        <button type="button" id="btnPrint" class="btn btn-secondary">Print Semula</button>
+        <button type="button" id="btnExportPdf" class="btn btn-primary">Export PDF &amp; Auto-Reset</button>
+      </div>
+    </form>
+  </main>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
