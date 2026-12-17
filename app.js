@@ -600,63 +600,188 @@ function buildBuiltInPERSSRA301(pdfDoc, font, fontBold, rgb, values) {
 }
 
 // Tindih data terus di atas fail PDF PER.SS-RA301 yang dimuat naik pengguna
+// Menggunakan nisbah koordinat (xRatio, topRatio) supaya tepat mengikut saiz halaman PDF asal
 function overlayUploadedPERSSRA301(pdfDoc, font, fontBold, rgb, values) {
   const pages = pdfDoc.getPages();
   const p1 = pages[0];
   if (!p1) return;
 
-  const color = rgb(0.04, 0.18, 0.45);
-  const draw = (txt, x, y, size = 8, bold = false) => {
+  const { width: W1, height: H1 } = p1.getSize();
+  const color = rgb(0.03, 0.16, 0.45);
+  const ptX = (xr) => xr * W1;
+  const ptY = (tr) => (1 - tr) * H1;
+
+  const drawAt = (txt, xr, tr, size = 8, bold = false) => {
     if (!txt) return;
-    p1.drawText(String(txt), { x, y, size, font: bold ? fontBold : font, color });
-  };
-
-  draw(values.hospitalKlinik, 275, 766, 8.5, true);
-  draw(values.namaPenuh, 40, 706, 8.5, true);
-  draw(values.noKp, 272, 706, 8.5, true);
-  draw(values.alamat, 40, 666, 7.5);
-  draw(formatDateMY(values.tarikhLahir), 286, 672, 8);
-  draw(values.jantina, 355, 646, 8.5, true);
-  draw(values.noTel, 40, 622, 8);
-  draw(values.etnik, 182, 622, 8);
-  draw(values.umur, 272, 622, 8);
-  draw(values.noDaftar, 40, 598, 8);
-  draw(values.lokasi, 182, 598, 7.5);
-  draw(values.disiplin, 272, 598, 8);
-  draw(formatDateMY(values.lmp), 40, 574, 8);
-  draw(values.mengandung, 350, 574, 8, true);
-  draw(values.alahan, 40, 548, 7.5);
-  draw(values.mobile, 350, 548, 8, true);
-  draw(
-    `${values.warganegara || "-"} / ${values.penjawatAwam || "-"} / ${values.fpp || "-"}`,
-    155,
-    524,
-    7.5
-  );
-  draw(
-    `${formatDateMY(values.renalTarikh)} | Cr: ${values.creatinine || "-"} | eGFR: ${values.egfr || "-"}`,
-    120,
-    500,
-    7.5
-  );
-  draw(values.bahagianPemeriksaan, 120, 412, 8);
-  drawWrappedTop(p1, values.ringkasanKlinikal, 40, 388, 510, font, 8, 10, 5, rgb);
-  draw(values.pegawaiPemohon, 40, 290, 7.5, true);
-  draw(formatDateTimeMY(values.tarikhMasaMohon), 100, 278, 7.5);
-
-  if (pages[1]) {
-    const p2 = pages[1];
-    p2.drawText(values.namaPenuh || "", { x: 110, y: 790, size: 8.5, font: fontBold, color });
-    p2.drawText(values.noPemeriksaan || "", { x: 430, y: 790, size: 8.5, font, color });
-    p2.drawText(values.bahagianPemeriksaan || values.perkhidmatan.join(", "), {
-      x: 110,
-      y: 772,
-      size: 8.5,
-      font,
+    p1.drawText(String(txt), {
+      x: ptX(xr),
+      y: ptY(tr),
+      size,
+      font: bold ? fontBold : font,
       color,
     });
-    p2.drawText(formatDateMY(values.tarikhPeriksa), { x: 430, y: 772, size: 8.5, font, color });
-    drawWrappedTop(p2, values.laporanRadiologi, 40, 745, 510, font, 9, 12, 35, rgb);
+  };
+
+  const drawWrappedAt = (txt, xr, tr, maxWidthRatio, size = 8, lineHeight = 10, maxLines = 4) => {
+    if (!txt) return;
+    const lines = wrapLines(txt, font, size, maxWidthRatio * W1).slice(0, maxLines);
+    lines.forEach((line, idx) => {
+      p1.drawText(line, {
+        x: ptX(xr),
+        y: ptY(tr) - idx * lineHeight,
+        size,
+        font,
+        color,
+      });
+    });
+  };
+
+  const circleAt = (xr, tr, rx = 11, ry = 7) => {
+    p1.drawEllipse({
+      x: ptX(xr),
+      y: ptY(tr),
+      xScale: rx,
+      yScale: ry,
+      borderColor: color,
+      borderWidth: 1.2,
+    });
+  };
+
+  // Header Hospital / Klinik
+  drawAt(values.hospitalKlinik, 0.515, 0.080, 8.5, true);
+
+  // Maklumat Pesakit (1 - 17)
+  drawWrappedAt(values.namaPenuh, 0.044, 0.162, 0.41, 8.5, 10, 2);
+  drawAt(values.noKp, 0.486, 0.158, 8.5, true);
+
+  drawWrappedAt(values.alamat, 0.044, 0.214, 0.41, 7.5, 9.5, 3);
+
+  // 4. Tarikh Lahir (Hari / Bulan / Tahun)
+  if (values.tarikhLahir) {
+    const [yyyy, mm, dd] = values.tarikhLahir.split("-");
+    drawAt(dd, 0.500, 0.205, 8.5, true);
+    drawAt(mm, 0.556, 0.205, 8.5, true);
+    drawAt(yyyy, 0.614, 0.205, 8.5, true);
+  }
+
+  // 5. Jantina (bulatkan L atau P)
+  if (values.jantina === "L") circleAt(0.650, 0.231, 9, 7);
+  if (values.jantina === "P") circleAt(0.668, 0.231, 9, 7);
+
+  // 6 - 11
+  drawAt(values.noTel, 0.044, 0.264, 8);
+  drawAt(values.etnik, 0.304, 0.264, 8);
+  drawAt(values.umur ? `${values.umur} thn` : "", 0.486, 0.264, 8);
+
+  drawAt(values.noDaftar, 0.044, 0.292, 8);
+  drawAt(values.lokasi, 0.304, 0.292, 7.5);
+  drawAt(values.disiplin, 0.486, 0.292, 8);
+
+  // 12. LMP & *13. Mengandung
+  drawAt(formatDateMY(values.lmp), 0.165, 0.314, 8);
+  if (values.mengandung === "Ya") circleAt(0.630, 0.312, 10, 6.5);
+  if (values.mengandung === "Tidak") circleAt(0.662, 0.312, 14, 6.5);
+
+  // 14. Alahan & 15. Mobile
+  drawWrappedAt(values.alahan, 0.190, 0.340, 0.27, 7.2, 8.5, 2);
+  if (values.mobile === "Ya") circleAt(0.630, 0.338, 10, 6.5);
+  if (values.mobile === "Tidak") circleAt(0.662, 0.338, 14, 6.5);
+
+  // 16. Status Bayaran (bulatkan Ya / Tidak)
+  if (values.warganegara === "Ya") circleAt(0.279, 0.365, 10, 6.5);
+  if (values.warganegara === "Tidak") circleAt(0.311, 0.365, 14, 6.5);
+  if (values.penjawatAwam === "Ya") circleAt(0.482, 0.365, 10, 6.5);
+  if (values.penjawatAwam === "Tidak") circleAt(0.514, 0.365, 14, 6.5);
+  if (values.fpp === "Ya") circleAt(0.630, 0.365, 10, 6.5);
+  if (values.fpp === "Tidak") circleAt(0.662, 0.365, 14, 6.5);
+
+  // 17. Renal Function
+  drawAt(formatDateMY(values.renalTarikh), 0.220, 0.391, 7.5);
+  drawAt(values.creatinine, 0.405, 0.391, 7.5);
+  drawAt(values.egfr, 0.595, 0.391, 7.5);
+
+  // 18. PERKHIDMATAN (bulatkan pilihan)
+  const serviceCoords = {
+    "X-Ray Am": [0.060, 0.452, 16, 11],
+    CT: [0.102, 0.452, 11, 8],
+    MRI: [0.136, 0.452, 12, 8],
+    US: [0.172, 0.452, 11, 8],
+    Fluoro: [0.214, 0.452, 16, 8],
+    Angio: [0.264, 0.452, 15, 8],
+    IR: [0.304, 0.452, 10, 8],
+    MMG: [0.348, 0.452, 15, 8],
+    BMD: [0.396, 0.452, 14, 8],
+    "Media Imej": [0.454, 0.452, 18, 11],
+    "Digitize Image": [0.530, 0.452, 22, 11],
+    Pelaporan: [0.625, 0.452, 22, 9],
+  };
+  values.perkhidmatan.forEach((srv) => {
+    const c = serviceCoords[srv];
+    if (c) circleAt(c[0], c[1], c[2], c[3]);
+  });
+
+  drawAt(values.bahagianPemeriksaan, 0.175, 0.483, 8);
+  drawWrappedAt(values.ringkasanKlinikal, 0.044, 0.542, 0.90, 8.5, 11, 7);
+  drawAt(values.pegawaiPemohon, 0.688, 0.646, 7.5, true);
+  drawAt(formatDateTimeMY(values.tarikhMasaMohon), 0.755, 0.668, 7.5);
+
+  // Kegunaan Pejabat (19 - 22)
+  drawAt(values.waktuTerima, 0.684, 0.160, 7.5);
+  drawAt(values.waktuSelesai, 0.754, 0.160, 7.5);
+  drawAt(values.juruXray, 0.824, 0.158, 7.2);
+  drawAt(formatDateMY(values.tarikhPeriksa), 0.752, 0.184, 7.5);
+  drawAt(values.noPemeriksaan, 0.752, 0.208, 7.5);
+
+  drawAt(values.bilFilem, 0.800, 0.264, 8);
+  drawAt(values.bilCd, 0.800, 0.292, 8);
+
+  drawAt(values.kvp, 0.700, 0.348, 7.5);
+  drawAt(values.mas, 0.780, 0.348, 7.5);
+  drawAt(values.dosRadiasi, 0.865, 0.348, 7.5);
+
+  drawAt(formatDateMY(values.temujanjiTarikh), 0.735, 0.391, 7.5);
+  drawAt(values.temujanjiMasa, 0.885, 0.391, 7.5);
+
+  drawAt(values.jenamaKontras, 0.755, 0.448, 7.5);
+  drawAt(values.isipaduKontras, 0.855, 0.468, 7.5);
+  drawWrappedAt(values.komenPejabat, 0.686, 0.496, 0.27, 7.2, 9, 2);
+
+  // Muka Surat 2: Laporan Radiologi (jika wujud)
+  if (pages[1]) {
+    const p2 = pages[1];
+    const { width: W2, height: H2 } = p2.getSize();
+    const p2X = (xr) => xr * W2;
+    const p2Y = (tr) => (1 - tr) * H2;
+
+    const drawP2 = (txt, xr, tr, size = 8.5, bold = false) => {
+      if (!txt) return;
+      p2.drawText(String(txt), {
+        x: p2X(xr),
+        y: p2Y(tr),
+        size,
+        font: bold ? fontBold : font,
+        color,
+      });
+    };
+
+    drawP2(values.namaPenuh, 0.155, 0.059, 8.5, true);
+    drawP2(values.noPemeriksaan, 0.740, 0.059, 8.5);
+    drawP2(values.bahagianPemeriksaan || values.perkhidmatan.join(", "), 0.155, 0.077, 8.5);
+    drawP2(formatDateMY(values.tarikhPeriksa), 0.740, 0.077, 8.5);
+
+    const repLines = wrapLines(values.laporanRadiologi, font, 9, 0.90 * W2).slice(0, 35);
+    repLines.forEach((line, idx) => {
+      p2.drawText(line, {
+        x: p2X(0.040),
+        y: p2Y(0.112) - idx * 12,
+        size: 9,
+        font,
+        color,
+      });
+    });
+
+    drawP2(values.pakarRadiologi, 0.045, 0.865, 8, true);
+    drawP2(formatDateMY(values.tarikhLaporan), 0.095, 0.891, 8);
   }
 }
 

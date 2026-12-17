@@ -173,6 +173,7 @@ input[type="date"],
 input[type="time"],
 input[type="datetime-local"],
 input[type="tel"],
+select,
 textarea {
   width: 100%;
   padding: 10px;
@@ -297,6 +298,10 @@ input:focus, textarea:focus {
 
 .mt-1 {
   margin-top: 12px;
+}
+
+.mb-1 {
+  margin-bottom: 12px;
 }
 
 @media print {

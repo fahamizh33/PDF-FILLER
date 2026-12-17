@@ -32,15 +32,20 @@
   <main class="container">
     <!-- Panel Analisis Fail PDF Sumber -->
     <section class="card no-print" id="upload-section">
-      <h2>1. Muat Naik &amp; Analisa Borang PDF (Pilihan)</h2>
+      <h2>1. Pilih Jenis Borang &amp; Muat Naik PDF Asal</h2>
+      <div class="form-group mb-1">
+        <label for="formTemplateSelect">Jenis Borang</label>
+        <select id="formTemplateSelect" name="formTemplateSelect">
+          <option value="PER.SS-RA301" selected>PER.SS-RA301 (Pind1/2018) — Permohonan Pemeriksaan Radiologi</option>
+        </select>
+      </div>
       <p class="hint">
-        Secara lalai, aplikasi menjana <strong>templat rasmi 2 muka surat PER.SS-RA301</strong> secara terbina dalam.
-        Anda juga boleh memuat naik fail PDF PER.SS-RA301 asal untuk menindih isian terus di atas fail tersebut.
+        Muat naik fail PDF borang rasmi (<code>PER.SS-RA301</code>) untuk menindih semua isian tepat pada koordinat borang asal (mengekalkan semua muka surat asal), atau export terus menggunakan templat terbina dalam.
       </p>
       <div class="upload-box">
         <input type="file" id="pdfInput" accept="application/pdf" aria-label="Muat naik fail PDF borang PER.SS-RA301" />
         <div id="analysisResult" class="analysis-status">
-          Mod Templat Terbina Dalam: PER.SS-RA301 (Pind1/2018) 2 muka surat sedia digunakan.
+          Mod Templat Terbina Dalam: PER.SS-RA301 (Pind1/2018) sedia digunakan. Muat naik PDF asal untuk mod tindih tepat.
         </div>
       </div>
     </section>
